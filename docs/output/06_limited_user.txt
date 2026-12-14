@@ -1,0 +1,21 @@
+Pager usage is off.
+DO
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+--- права report_viewer
+   table_name    | privileges 
+-----------------+------------
+ services        | SELECT
+ v_active_orders | SELECT
+ v_service_stats | SELECT
+(3 rows)
+
+ table_name |             columns              
+------------+----------------------------------
+ clients    | client_id, first_name, last_name
+(1 row)
+

@@ -1,0 +1,27 @@
+Pager usage is off.
+CREATE VIEW
+CREATE RULE
+CREATE RULE
+--- до змін
+ order_id | status | mileage |    complaint    | plate_number | color  | last_name |     phone     |           email           
+----------+--------+---------+-----------------+--------------+--------+-----------+---------------+---------------------------
+       22 | new    |   61000 | Плаваючі оберти | AC8080KB     | білий  | Яковчук   | +380501234510 | denys.yakovchuk@gmail.com
+       23 | new    |   26500 | Шиномонтаж      | AC9393BE     | чорний | Пасічник  | +380501234512 | o.pasichnyk@gmail.com
+(2 rows)
+
+UPDATE 1
+DELETE 0
+--- після UPDATE (замовлення 22) і DELETE (замовлення 23) через представлення
+ order_id |  status   | mileage |                      complaint                      | plate_number |   color    | last_name |     phone     |          email          
+----------+-----------+---------+-----------------------------------------------------+--------------+------------+-----------+---------------+-------------------------
+       22 | new       |  154321 | Плаваючі оберти; клієнт просить перевірити і гальма | AC8080KB     | графітовий | Яковчук   | +380671112233 | yakovchuk.new@gmail.com
+       23 | cancelled |   26500 | Шиномонтаж                                          | AC9393BE     | чорний     | Пасічник  | +380501234512 | o.pasichnyk@gmail.com
+(2 rows)
+
+--- правила представлення
+      rulename       | event  | is_instead 
+---------------------+--------+------------
+ v_order_card_delete | DELETE | t
+ v_order_card_update | UPDATE | t
+(2 rows)
+

@@ -1,0 +1,61 @@
+Pager usage is off.
+
+===== olena_user (звичайний користувач)
+You are now connected to database "autoservice" as user "olena_user".
+ session_user 
+--------------
+ olena_user
+(1 row)
+
+ services 
+----------
+       16
+(1 row)
+
+psql:/lab05/14_roles_test.sql:8: ERROR:  permission denied for table clients
+psql:/lab05/14_roles_test.sql:9: ERROR:  permission denied for table services
+
+===== petro_moder (модератор)
+You are now connected to database "autoservice" as user "petro_moder".
+ session_user 
+--------------
+ petro_moder
+(1 row)
+
+ services 
+----------
+       16
+(1 row)
+
+ client_id 
+-----------
+     20014
+(1 row)
+
+INSERT 0 1
+UPDATE 0
+ order_id | mileage 
+----------+---------
+       22 |  154322
+(1 row)
+
+psql:/lab05/14_roles_test.sql:19: ERROR:  permission denied for table clients
+psql:/lab05/14_roles_test.sql:20: ERROR:  permission denied for table services
+psql:/lab05/14_roles_test.sql:21: ERROR:  permission denied for table audit_log
+
+===== taras_admin (адміністратор)
+You are now connected to database "autoservice" as user "taras_admin".
+ session_user 
+--------------
+ taras_admin
+(1 row)
+
+DELETE 1
+ operation | table_name | changed_by  
+-----------+------------+-------------
+ INSERT    | clients    | petro_moder
+ DELETE    | clients    | taras_admin
+(2 rows)
+
+CREATE TABLE
+DROP TABLE

@@ -1,0 +1,157 @@
+Pager usage is off.
+SET
+=== Запит 1. Пошук замовлень за словом у скарзі клієнта (з авто і клієнтом)
+                                                                             QUERY PLAN                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=11534.36..11534.49 rows=50 width=136) (actual time=209.754..209.761 rows=50 loops=1)
+   Buffers: shared hit=60 read=5746
+   I/O Timings: shared read=7.122
+   ->  Sort  (cost=11534.36..11541.21 rows=2738 width=136) (actual time=209.753..209.758 rows=50 loops=1)
+         Sort Key: o.created_at DESC
+         Sort Method: top-N heapsort  Memory: 47kB
+         Buffers: shared hit=60 read=5746
+         I/O Timings: shared read=7.122
+         ->  Nested Loop  (cost=10723.41..11443.41 rows=2738 width=136) (actual time=204.507..209.350 rows=2746 loops=1)
+               Buffers: shared hit=57 read=5746
+               I/O Timings: shared read=7.122
+               ->  Nested Loop  (cost=10723.27..11341.14 rows=2738 width=107) (actual time=204.498..208.437 rows=2746 loops=1)
+                     Buffers: shared hit=37 read=5746
+                     I/O Timings: shared read=7.122
+                     ->  Hash Join  (cost=10723.12..11272.67 rows=2738 width=101) (actual time=204.469..207.801 rows=2746 loops=1)
+                           Hash Cond: (cl.client_id = c.client_id)
+                           Buffers: shared hit=7 read=5746
+                           I/O Timings: shared read=7.122
+                           ->  Seq Scan on clients cl  (cost=0.00..447.12 rows=20012 width=29) (actual time=0.006..1.770 rows=20012 loops=1)
+                                 Buffers: shared hit=2 read=245
+                                 I/O Timings: shared read=0.908
+                           ->  Hash  (cost=10688.90..10688.90 rows=2738 width=80) (actual time=204.343..204.344 rows=2746 loops=1)
+                                 Buckets: 4096  Batches: 1  Memory Usage: 372kB
+                                 Buffers: shared hit=5 read=5501
+                                 I/O Timings: shared read=6.213
+                                 ->  Hash Join  (cost=1003.34..10688.90 rows=2738 width=80) (actual time=5.845..203.553 rows=2746 loops=1)
+                                       Hash Cond: (o.car_id = c.car_id)
+                                       Buffers: shared hit=5 read=5501
+                                       I/O Timings: shared read=6.213
+                                       ->  Seq Scan on orders o  (cost=0.00..9678.38 rows=2738 width=76) (actual time=0.018..196.572 rows=2746 loops=1)
+                                             Filter: ((complaint ~~* '%кондиціонер%'::text) AND (created_at >= '2026-06-01 00:00:00'::timestamp without time zone))
+                                             Rows Removed by Filter: 297279
+                                             Buffers: shared hit=2 read=5176
+                                             I/O Timings: shared read=4.918
+                                       ->  Hash  (cost=628.15..628.15 rows=30015 width=12) (actual time=5.562..5.562 rows=30015 loops=1)
+                                             Buckets: 32768  Batches: 1  Memory Usage: 1546kB
+                                             Buffers: shared hit=3 read=325
+                                             I/O Timings: shared read=1.295
+                                             ->  Seq Scan on cars c  (cost=0.00..628.15 rows=30015 width=12) (actual time=0.007..2.911 rows=30015 loops=1)
+                                                   Buffers: shared hit=3 read=325
+                                                   I/O Timings: shared read=1.295
+                     ->  Memoize  (cost=0.15..0.16 rows=1 width=14) (actual time=0.000..0.000 rows=1 loops=2746)
+                           Cache Key: c.model_id
+                           Cache Mode: logical
+                           Hits: 2731  Misses: 15  Evictions: 0  Overflows: 0  Memory Usage: 2kB
+                           Buffers: shared hit=30
+                           ->  Index Scan using models_pkey on models m  (cost=0.14..0.15 rows=1 width=14) (actual time=0.002..0.002 rows=1 loops=15)
+                                 Index Cond: (model_id = c.model_id)
+                                 Buffers: shared hit=30
+               ->  Memoize  (cost=0.15..0.96 rows=1 width=10) (actual time=0.000..0.000 rows=1 loops=2746)
+                     Cache Key: m.brand_id
+                     Cache Mode: logical
+                     Hits: 2736  Misses: 10  Evictions: 0  Overflows: 0  Memory Usage: 2kB
+                     Buffers: shared hit=20
+                     ->  Index Scan using brands_pkey on brands b  (cost=0.14..0.95 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=10)
+                           Index Cond: (brand_id = m.brand_id)
+                           Buffers: shared hit=20
+ Planning:
+   Buffers: shared hit=482 read=70 dirtied=4
+   I/O Timings: shared read=0.356
+ Planning Time: 3.356 ms
+ Execution Time: 210.185 ms
+(62 rows)
+
+=== Запит 2. Замовлення механіка за квартал із сумою робіт
+                                                                                        QUERY PLAN                                                                                        
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=19618.55..19628.99 rows=4176 width=72) (actual time=105.287..105.354 rows=2131 loops=1)
+   Sort Key: o.created_at DESC
+   Sort Method: quicksort  Memory: 240kB
+   Buffers: shared hit=610 read=8983
+   I/O Timings: shared read=30.416
+   ->  HashAggregate  (cost=19315.21..19367.41 rows=4176 width=72) (actual time=104.303..104.774 rows=2131 loops=1)
+         Group Key: o.order_id, cl.last_name, c.plate_number
+         Batches: 1  Memory Usage: 1233kB
+         Buffers: shared hit=610 read=8983
+         I/O Timings: shared read=30.416
+         ->  Hash Join  (cost=7833.10..19252.57 rows=4176 width=49) (actual time=35.160..101.838 rows=4284 loops=1)
+               Hash Cond: (c.client_id = cl.client_id)
+               Buffers: shared hit=610 read=8983
+               I/O Timings: shared read=30.416
+               ->  Hash Join  (cost=7135.83..18544.33 rows=4176 width=39) (actual time=31.883..97.533 rows=4284 loops=1)
+                     Hash Cond: (o.car_id = c.car_id)
+                     Buffers: shared hit=363 read=8983
+                     I/O Timings: shared read=30.416
+                     ->  Hash Join  (cost=6132.49..17530.03 rows=4176 width=30) (actual time=26.662..91.216 rows=4284 loops=1)
+                           Hash Cond: (os.order_id = o.order_id)
+                           Buffers: shared hit=35 read=8983
+                           I/O Timings: shared read=30.416
+                           ->  Seq Scan on order_services os  (cost=0.00..9822.41 rows=600041 width=13) (actual time=0.004..35.440 rows=600041 loops=1)
+                                 Buffers: shared hit=2 read=3820
+                                 I/O Timings: shared read=12.162
+                           ->  Hash  (cost=6106.39..6106.39 rows=2088 width=21) (actual time=26.630..26.631 rows=2131 loops=1)
+                                 Buckets: 4096  Batches: 1  Memory Usage: 158kB
+                                 Buffers: shared hit=33 read=5163
+                                 I/O Timings: shared read=18.254
+                                 ->  Bitmap Heap Scan on orders o  (cost=354.69..6106.39 rows=2088 width=21) (actual time=1.577..26.232 rows=2131 loops=1)
+                                       Recheck Cond: (mechanic_id = 3)
+                                       Filter: ((created_at >= '2026-09-01 00:00:00'::timestamp without time zone) AND (created_at < '2026-12-01 00:00:00'::timestamp without time zone))
+                                       Rows Removed by Filter: 31106
+                                       Heap Blocks: exact=5169
+                                       Buffers: shared hit=33 read=5163
+                                       I/O Timings: shared read=18.254
+                                       ->  Bitmap Index Scan on idx_orders_mechanic  (cost=0.00..354.17 rows=32783 width=0) (actual time=1.126..1.126 rows=33237 loops=1)
+                                             Index Cond: (mechanic_id = 3)
+                                             Buffers: shared read=27
+                                             I/O Timings: shared read=0.106
+                     ->  Hash  (cost=628.15..628.15 rows=30015 width=17) (actual time=5.147..5.147 rows=30015 loops=1)
+                           Buckets: 32768  Batches: 1  Memory Usage: 1781kB
+                           Buffers: shared hit=328
+                           ->  Seq Scan on cars c  (cost=0.00..628.15 rows=30015 width=17) (actual time=0.004..1.680 rows=30015 loops=1)
+                                 Buffers: shared hit=328
+               ->  Hash  (cost=447.12..447.12 rows=20012 width=18) (actual time=3.199..3.199 rows=20012 loops=1)
+                     Buckets: 32768  Batches: 1  Memory Usage: 1282kB
+                     Buffers: shared hit=247
+                     ->  Seq Scan on clients cl  (cost=0.00..447.12 rows=20012 width=18) (actual time=0.005..1.048 rows=20012 loops=1)
+                           Buffers: shared hit=247
+ Planning:
+   Buffers: shared hit=92 read=18 dirtied=1
+   I/O Timings: shared read=0.072
+ Planning Time: 0.820 ms
+ Execution Time: 105.985 ms
+(55 rows)
+
+=== Запит 3. Денна виручка за способами оплати за рік
+                                                                              QUERY PLAN                                                                              
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=10208.94..12356.67 rows=66084 width=86) (actual time=35.508..45.150 rows=33 loops=1)
+   Group Key: (date_trunc('month'::text, paid_at)), method
+   Buffers: shared hit=7 read=2328, temp read=235 written=236
+   I/O Timings: shared read=8.177, temp read=0.196 write=0.537
+   ->  Sort  (cost=10208.94..10374.15 rows=66084 width=19) (actual time=35.023..39.253 rows=65876 loops=1)
+         Sort Key: (date_trunc('month'::text, paid_at)), method
+         Sort Method: external merge  Disk: 1880kB
+         Buffers: shared hit=7 read=2328, temp read=235 written=236
+         I/O Timings: shared read=8.177, temp read=0.196 write=0.537
+         ->  Bitmap Heap Scan on payments  (cost=1673.78..4918.25 rows=66084 width=19) (actual time=3.413..20.810 rows=65876 loops=1)
+               Recheck Cond: ((paid_at >= '2026-01-01 00:00:00'::timestamp without time zone) AND (paid_at < '2027-01-01 00:00:00'::timestamp without time zone))
+               Heap Blocks: exact=2088
+               Buffers: shared hit=4 read=2328
+               I/O Timings: shared read=8.177
+               ->  Bitmap Index Scan on idx_payments_paid_at  (cost=0.00..1657.26 rows=66084 width=0) (actual time=3.226..3.226 rows=65876 loops=1)
+                     Index Cond: ((paid_at >= '2026-01-01 00:00:00'::timestamp without time zone) AND (paid_at < '2027-01-01 00:00:00'::timestamp without time zone))
+                     Buffers: shared hit=3 read=241
+                     I/O Timings: shared read=0.909
+ Planning:
+   Buffers: shared hit=51 read=8 dirtied=1
+   I/O Timings: shared read=0.042
+ Planning Time: 0.445 ms
+ Execution Time: 45.478 ms
+(23 rows)
+

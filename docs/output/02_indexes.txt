@@ -1,0 +1,22 @@
+Pager usage is off.
+Timing is on.
+CREATE EXTENSION
+Time: 9.818 ms
+CREATE INDEX
+Time: 2135.703 ms (00:02.136)
+CREATE INDEX
+Time: 104.638 ms
+CREATE INDEX
+Time: 88.512 ms
+VACUUM
+Time: 121.419 ms
+VACUUM
+Time: 52.259 ms
+Timing is off.
+         index_name          | table_name |  size   
+-----------------------------+------------+---------
+ idx_orders_complaint_trgm   | orders     | 16 MB
+ idx_orders_mechanic_created | orders     | 9264 kB
+ idx_payments_paid_cover     | payments   | 11 MB
+(3 rows)
+

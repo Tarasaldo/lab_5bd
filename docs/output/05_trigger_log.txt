@@ -1,0 +1,18 @@
+Pager usage is off.
+CREATE TABLE
+CREATE FUNCTION
+DROP TRIGGER
+psql:/lab05/05_trigger_log.sql:34: NOTICE:  trigger "service_price_log" for relation "services" does not exist, skipping
+CREATE TRIGGER
+--- перевірка: нова послуга, підвищення цін категорії «ТО» на 10 %, зміна назви без зміни ціни
+INSERT 0 1
+UPDATE 3
+UPDATE 2
+ history_id |             service              | operation | old_price | new_price | change_pct | changed_by |   time   
+------------+----------------------------------+-----------+-----------+-----------+------------+------------+----------
+          1 | Чистка інжектора ультразвуком    | INSERT    |           |   1450.00 |            | postgres   | 02:35:47
+          2 | Заміна моторної оливи та фільтра | UPDATE    |    450.00 |    495.00 |      10.00 | postgres   | 02:35:47
+          3 | Комплексне ТО-1                  | UPDATE    |   1200.00 |   1320.00 |      10.00 | postgres   | 02:35:47
+          4 | Заправка кондиціонера            | UPDATE    |    900.00 |    990.00 |      10.00 | postgres   | 02:35:47
+(4 rows)
+

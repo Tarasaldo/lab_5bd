@@ -1,0 +1,49 @@
+Pager usage is off.
+DO
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT ROLE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT ROLE
+GRANT
+GRANT
+GRANT
+GRANT ROLE
+ALTER DEFAULT PRIVILEGES
+ALTER FUNCTION
+GRANT ROLE
+GRANT ROLE
+GRANT ROLE
+--- ієрархія ролей (хто в яку групу входить)
+        hierarchy        |                        path                        
+-------------------------+----------------------------------------------------
+ svc_user                | svc_user
+     olena_user          | svc_user → olena_user
+     svc_moderator       | svc_user → svc_moderator
+         petro_moder     | svc_user → svc_moderator → petro_moder
+         svc_admin       | svc_user → svc_moderator → svc_admin
+             taras_admin | svc_user → svc_moderator → svc_admin → taras_admin
+(6 rows)
+
+--- матриця прав (has_table_privilege з урахуванням успадкування)
+    login    |   table   | sel | ins | upd | del 
+-------------+-----------+-----+-----+-----+-----
+ olena_user  | audit_log | f   | f   | f   | f
+ olena_user  | clients   | f   | f   | f   | f
+ olena_user  | payments  | f   | f   | f   | f
+ olena_user  | services  | t   | f   | f   | f
+ petro_moder | audit_log | f   | f   | f   | f
+ petro_moder | clients   | t   | t   | t   | f
+ petro_moder | payments  | t   | t   | t   | f
+ petro_moder | services  | t   | f   | f   | f
+ taras_admin | audit_log | t   | t   | t   | t
+ taras_admin | clients   | t   | t   | t   | t
+ taras_admin | payments  | t   | t   | t   | t
+ taras_admin | services  | t   | t   | t   | t
+(12 rows)
+

@@ -1,0 +1,75 @@
+Pager usage is off.
+CREATE EXTENSION
+=== 1. Загальний стан бази
+psql:/lab05/16_monitoring.sql:8: NOTICE:  extension "pg_stat_statements" already exists, skipping
+ db_size | connections | commits | rollbacks | cache_hit_pct | deadlocks | temp_files | temp_size 
+---------+-------------+---------+-----------+---------------+-----------+------------+-----------
+ 269 MB  |           1 |     702 |        18 |         98.96 |         0 |         49 | 199 MB
+
+=== 2. Таблиці: послідовні сканування проти індексних (кандидати на індекси)
+     table_name     |  rows  | seq_scan | seq_tup_read | idx_scan | idx_usage_pct | dead_rows | last_autovacuum |    last_analyze     
+--------------------+--------+----------+--------------+----------+---------------+-----------+-----------------+---------------------
+ order_services     | 600041 |       67 |     15001025 |      155 |          69.8 |         0 |                 | 2026-12-14 02:36:13
+ orders             | 300025 |      102 |     13561207 |   300319 |         100.0 |    403911 |                 | 2026-12-14 02:36:13
+ services           |     16 |   300037 |      4500554 |       57 |           0.0 |         5 |                 | 2026-12-14 02:36:13
+ payments           | 283863 |       23 |      3406348 |       39 |          62.9 |         1 |                 | 2026-12-14 02:36:13
+ cars               |  30015 |       36 |       930465 |      173 |          82.8 |         1 |                 | 2026-12-14 02:36:13
+ clients            |  20012 |       23 |       380231 |     8867 |          99.7 |     20014 |                 | 2026-12-14 02:36:13
+ order_parts        |     31 |      114 |         3472 |        0 |           0.0 |         0 |                 | 2026-12-14 02:36:13
+ mv_monthly_revenue |    143 |       17 |         2145 |        0 |           0.0 |         0 |                 | 2026-12-14 02:36:13
+
+=== 3. Використання індексів (найактивніші)
+   table_name   |     index_name      | idx_scan | idx_tup_read | idx_tup_fetch |  size   
+----------------+---------------------+----------+--------------+---------------+---------
+ orders         | orders_pkey         |   300215 |       900438 |        600374 | 6600 kB
+ clients        | clients_pkey        |     8861 |        14409 |          8863 | 896 kB
+ order_services | order_services_pkey |      155 |          255 |           255 | 13 MB
+ cars           | cars_pkey           |      119 |          136 |           134 | 672 kB
+ mechanics      | mechanics_pkey      |      109 |          109 |           109 | 16 kB
+ orders         | idx_orders_car      |       66 |          120 |            48 | 2744 kB
+ services       | services_pkey       |       57 |           57 |            57 | 16 kB
+ cars           | idx_cars_client     |       54 |           52 |            52 | 680 kB
+ models         | models_pkey         |       48 |           48 |            48 | 16 kB
+ brands         | brands_pkey         |       43 |           43 |            43 | 16 kB
+
+=== 4. Невикористовувані індекси (idx_scan = 0, крім первинних і унікальних ключів)
+   table_name   |        index_name        |  size   
+----------------+--------------------------+---------
+ orders         | idx_orders_completed_at  | 6248 kB
+ order_services | idx_order_services_srv   | 3872 kB
+ cars           | idx_cars_model           | 240 kB
+ activity_log   | idx_activity_log_created | 16 kB
+ activity_log   | idx_activity_log_user    | 16 kB
+ activity_log   | idx_activity_log_table   | 16 kB
+ audit_log      | idx_audit_log_changed_at | 16 kB
+ order_parts    | idx_order_parts_part     | 16 kB
+ parts          | idx_parts_low_stock      | 16 kB
+
+=== 5. Найповільніші запити (pg_stat_statements, середній час)
+                                 query                                  | calls | total_ms | mean_ms | max_ms | rows  | hit_pct 
+------------------------------------------------------------------------+-------+----------+---------+--------+-------+---------
+ SELECT * FROM v_service_stats ORDER BY revenue DESC                    |     3 |    370.7 |  123.56 |  132.6 |    45 |    89.1
+ SELECT c.color, count(*) FROM cars c JOIN orders o USING (car_id) GROU |     3 |    122.7 |   40.90 |   42.1 |    27 |    86.0
+ SELECT o.order_id, o.complaint FROM orders o WHERE o.complaint ILIKE $ |     3 |     72.1 |   24.02 |   24.7 |   150 |    99.7
+ SELECT o.order_id, o.complaint FROM orders o WHERE o.complaint ILIKE $ |     3 |     58.9 |   19.64 |   20.2 |   150 |    99.9
+ SELECT o.order_id, sum(os.price) FROM orders o JOIN order_services os  |     6 |    110.2 |   18.36 |   21.2 | 19329 |    99.9
+ SELECT count(*) FROM orders WHERE mileage > $1                         |     3 |     46.6 |   15.52 |   15.7 |     3 |    85.6
+ SELECT date_trunc($1, paid_at), method, sum(amount) FROM payments WHER |     3 |     40.6 |   13.53 |   13.9 |   105 |    33.3
+ SELECT * FROM v_active_orders ORDER BY days_in_work DESC LIMIT $1      |     3 |     33.7 |   11.24 |   12.8 |    60 |    99.7
+ SELECT cl.loyalty_level, count(*), avg(total_spent) FROM clients cl GR |     3 |      9.4 |    3.13 |    3.4 |    12 |   100.0
+ SELECT * FROM clients WHERE lower(last_name) LIKE $1                   |     3 |      4.3 |    1.42 |    1.5 |  3753 |    99.5
+
+=== 6. Найбільші таблиці (дані + індекси)
+   table_name   |  data   | indexes |  total  
+----------------+---------+---------+---------
+ orders         | 97 MB   | 53 MB   | 150 MB
+ payments       | 16 MB   | 33 MB   | 50 MB
+ order_services | 30 MB   | 17 MB   | 47 MB
+ clients        | 4264 kB | 3888 kB | 8152 kB
+ cars           | 2648 kB | 3728 kB | 6376 kB
+ activity_log   | 16 kB   | 64 kB   | 80 kB
+
+=== 7. Активні запити довше 1 секунди
+ pid | usename | state | duration | query 
+-----+---------+-------+----------+-------
+

@@ -1,0 +1,31 @@
+# ЛР5. PostgreSQL 17 з розширенням pg_stat_statements (для моніторингу найповільніших запитів)
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: lab05_db
+    command: >
+      postgres
+      -c shared_preload_libraries=pg_stat_statements
+      -c pg_stat_statements.track=all
+      -c track_io_timing=on
+    environment:
+      POSTGRES_DB: autoservice
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-lab05_dev}
+      TZ: Europe/Kyiv
+      PGTZ: Europe/Kyiv
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - lab05_data:/var/lib/postgresql/data
+      - ./database:/docker-entrypoint-initdb.d:ro
+      - ./lab05:/lab05:ro
+      - ./backups:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d autoservice"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  lab05_data:

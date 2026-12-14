@@ -1,0 +1,31 @@
+=== 1. Повна копія у custom-форматі (стиснена, для pg_restore)
+real	0m 4.00s
+user	0m 2.55s
+sys	0m 0.18s
+=== 2. Копія у вигляді SQL-скрипта (лише схема) і копія однієї таблиці
+-rw-r--r--    1 root     root       17.1M Dec 14 02:35 autoservice_20261214_0235.dump
+-rw-r--r--    1 root     root       65.3K Dec 14 02:35 autoservice_schema_20261214_0235.sql
+-rw-r--r--    1 root     root        8.9K Dec 14 02:35 services_20261214_0235.dump
+=== вміст архіву (перші об'єкти)
+245; 1259 16628 TABLE public activity_log postgres
+253; 1259 16797 TABLE public audit_log postgres
+219; 1259 16386 TABLE public brands postgres
+225; 1259 16424 TABLE public cars postgres
+223; 1259 16410 TABLE public clients postgres
+227; 1259 16447 TABLE public mechanics postgres
+221; 1259 16395 TABLE public models postgres
+235; 1259 16529 TABLE public order_parts postgres
+=== 3. Відновлення в нову базу autoservice_restore
+NOTICE:  database "autoservice_restore" does not exist, skipping
+real	0m 3.72s
+user	0m 0.27s
+sys	0m 0.12s
+=== 4. Перевірка: кількість рядків в оригіналі та копії
+--- autoservice
+audit_log|4 service_price_history|4 clients|20012 payments|283862 orders|300025 order_services|600041 
+--- autoservice_restore
+service_price_history|4 audit_log|4 clients|20012 payments|283862 orders|300025 order_services|600041 
+--- тригери, представлення та індекси відновлено:
+24 тригерів, 8 представлень, 49 індексів
+контрольна сума оплат: 623219830.00
+контрольна сума оплат (оригінал): 623219830.00

@@ -1,0 +1,38 @@
+Pager usage is off.
+psql:/lab05/12_materialized_view.sql:8: NOTICE:  materialized view "mv_monthly_revenue" does not exist, skipping
+DROP MATERIALIZED VIEW
+SELECT 142
+CREATE INDEX
+CREATE FUNCTION
+DROP TRIGGER
+psql:/lab05/12_materialized_view.sql:34: NOTICE:  trigger "payments_refresh_mv" for relation "payments" does not exist, skipping
+CREATE TRIGGER
+--- швидкість: агрегування з таблиць проти читання з MV
+Timing is on.
+     sum      
+--------------
+ 623219830.00
+(1 row)
+
+Time: 154.402 ms
+     sum      
+--------------
+ 623219830.00
+(1 row)
+
+Time: 0.806 ms
+Timing is off.
+--- грудень 2026 до нової оплати
+   month    | method | payments | revenue | avg_check 
+------------+--------+----------+---------+-----------
+ 2026-12-01 | card   |        1 |  500.00 |    500.00
+(1 row)
+
+INSERT 0 1
+--- після INSERT оплати 2500 грн готівкою (MV оновлено тригером автоматично)
+   month    | method | payments | revenue | avg_check 
+------------+--------+----------+---------+-----------
+ 2026-12-01 | card   |        1 |  500.00 |    500.00
+ 2026-12-01 | cash   |        1 | 2500.00 |   2500.00
+(2 rows)
+

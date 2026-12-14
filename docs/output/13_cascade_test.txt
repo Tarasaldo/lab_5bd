@@ -1,0 +1,39 @@
+Pager usage is off.
+--- стан до оплати: замовлення 19 і його клієнт
+ order_id |   status    |  total  | paid_total | is_paid | client_id | last_name | total_spent | loyalty_level 
+----------+-------------+---------+------------+---------+-----------+-----------+-------------+---------------
+       19 | in_progress | 7600.00 |    3000.00 | f       |         6 | Марчук    |    17220.00 | silver
+(1 row)
+
+--- одна вставка в payments запускає ланцюжок з трьох тригерів
+psql:/lab05/13_cascade_test.sql:8: NOTICE:  Клієнт 6: рівень лояльності silver → gold
+INSERT 0 1
+ order_id |  total  | paid_total | is_paid | client_id | total_spent | loyalty_level 
+----------+---------+------------+---------+-----------+-------------+---------------
+       19 | 7600.00 |    7600.00 | t       |         6 |    21820.00 | gold
+(1 row)
+
+ id | client_id | old_level | new_level |  total   |         changed_at         
+----+-----------+-----------+-----------+----------+----------------------------
+  1 |         6 | silver    | gold      | 21820.00 | 2026-12-14 02:36:07.988882
+(1 row)
+
+--- повернення коштів (DELETE оплати) — каскад працює у зворотному напрямку
+psql:/lab05/13_cascade_test.sql:16: NOTICE:  Клієнт 6: рівень лояльності gold → silver
+DELETE 1
+ order_id | paid_total | is_paid | total_spent | loyalty_level 
+----------+------------+---------+-------------+---------------
+       19 |    3000.00 | f       |    17220.00 | silver
+(1 row)
+
+--- журнал audit_log фіксує всі три рівні каскаду
+ audit_id | operation | table_name | record_id |       changed_fields        
+----------+-----------+------------+-----------+-----------------------------
+       11 | UPDATE    | orders     | 19        | {is_paid,paid_total}
+       10 | UPDATE    | clients    | 6         | {loyalty_level,total_spent}
+        9 | DELETE    | payments   | 283869    | 
+        8 | UPDATE    | orders     | 19        | {is_paid,paid_total}
+        7 | UPDATE    | clients    | 6         | {loyalty_level,total_spent}
+        6 | INSERT    | payments   | 283869    | 
+(6 rows)
+

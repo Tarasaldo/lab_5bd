@@ -1,0 +1,84 @@
+Pager usage is off.
+SET
+=== A. Черга активних замовлень механіка (status IN new/in_progress — ~0,4 % рядків)
+--- до створення індексу
+                                                  QUERY PLAN                                                   
+---------------------------------------------------------------------------------------------------------------
+ Sort (actual time=2.427..2.432 rows=132 loops=1)
+   Sort Key: created_at
+   Sort Method: quicksort  Memory: 30kB
+   ->  Bitmap Heap Scan on orders (actual time=1.888..2.377 rows=132 loops=1)
+         Recheck Cond: (((status)::text = ANY ('{new,in_progress}'::text[])) AND (mechanic_id = 4))
+         Heap Blocks: exact=130
+         ->  BitmapAnd (actual time=1.849..1.850 rows=0 loops=1)
+               ->  Bitmap Index Scan on idx_orders_status_created (actual time=0.208..0.209 rows=1254 loops=1)
+                     Index Cond: ((status)::text = ANY ('{new,in_progress}'::text[]))
+               ->  Bitmap Index Scan on idx_orders_mechanic (actual time=1.586..1.586 rows=33345 loops=1)
+                     Index Cond: (mechanic_id = 4)
+ Planning Time: 1.505 ms
+ Execution Time: 2.535 ms
+(13 rows)
+
+CREATE INDEX
+--- після створення індексу
+                                               QUERY PLAN                                                
+---------------------------------------------------------------------------------------------------------
+ Sort (actual time=0.162..0.166 rows=132 loops=1)
+   Sort Key: created_at
+   Sort Method: quicksort  Memory: 30kB
+   ->  Bitmap Heap Scan on orders (actual time=0.048..0.137 rows=132 loops=1)
+         Recheck Cond: ((mechanic_id = 4) AND ((status)::text = ANY ('{new,in_progress}'::text[])))
+         Heap Blocks: exact=130
+         ->  Bitmap Index Scan on idx_orders_active_mechanic (actual time=0.034..0.034 rows=132 loops=1)
+               Index Cond: (mechanic_id = 4)
+ Planning Time: 0.214 ms
+ Execution Time: 0.201 ms
+(10 rows)
+
+=== B. Великі оплати (amount >= 6000 грн) за місяць
+--- до створення індексу
+                                                                           QUERY PLAN                                                                           
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort (actual time=3.231..3.234 rows=100 loops=1)
+   Sort Key: amount DESC
+   Sort Method: quicksort  Memory: 28kB
+   ->  Bitmap Heap Scan on payments (actual time=0.682..3.183 rows=100 loops=1)
+         Recheck Cond: ((paid_at >= '2026-10-01 00:00:00'::timestamp without time zone) AND (paid_at < '2026-11-01 00:00:00'::timestamp without time zone))
+         Filter: (amount >= '6000'::numeric)
+         Rows Removed by Filter: 6077
+         Heap Blocks: exact=1975
+         ->  Bitmap Index Scan on idx_payments_paid_at (actual time=0.474..0.474 rows=6177 loops=1)
+               Index Cond: ((paid_at >= '2026-10-01 00:00:00'::timestamp without time zone) AND (paid_at < '2026-11-01 00:00:00'::timestamp without time zone))
+ Planning Time: 0.461 ms
+ Execution Time: 3.275 ms
+(12 rows)
+
+CREATE INDEX
+ANALYZE
+--- після створення індексу
+                                                                                         QUERY PLAN                                                                                         
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort (actual time=0.168..0.173 rows=100 loops=1)
+   Sort Key: amount DESC
+   Sort Method: quicksort  Memory: 28kB
+   ->  Bitmap Heap Scan on payments (actual time=0.040..0.142 rows=100 loops=1)
+         Recheck Cond: ((paid_at >= '2026-10-01 00:00:00'::timestamp without time zone) AND (paid_at < '2026-11-01 00:00:00'::timestamp without time zone) AND (amount >= '6000'::numeric))
+         Heap Blocks: exact=100
+         ->  Bitmap Index Scan on idx_payments_big (actual time=0.029..0.029 rows=100 loops=1)
+               Index Cond: ((paid_at >= '2026-10-01 00:00:00'::timestamp without time zone) AND (paid_at < '2026-11-01 00:00:00'::timestamp without time zone))
+ Planning Time: 0.834 ms
+ Execution Time: 0.213 ms
+(10 rows)
+
+=== C. Розмір часткових індексів порівняно з повними
+CREATE INDEX
+CREATE INDEX
+         index_name         |   kind    | entries |  size   
+----------------------------+-----------+---------+---------
+ idx_orders_active_mechanic | частковий |    1252 | 56 kB
+ idx_payments_big           | частковий |    5110 | 176 kB
+ idx_tmp_full_orders        | повний    |  300025 | 9264 kB
+ idx_tmp_full_payments      | повний    |  283862 | 8752 kB
+(4 rows)
+
+DROP INDEX

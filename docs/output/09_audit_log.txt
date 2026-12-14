@@ -1,0 +1,32 @@
+Pager usage is off.
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE FUNCTION
+psql:/lab05/09_audit_log.sql:56: NOTICE:  trigger "audit_log_clients" for relation "clients" does not exist, skipping
+psql:/lab05/09_audit_log.sql:56: NOTICE:  trigger "audit_log_cars" for relation "cars" does not exist, skipping
+psql:/lab05/09_audit_log.sql:56: NOTICE:  trigger "audit_log_orders" for relation "orders" does not exist, skipping
+psql:/lab05/09_audit_log.sql:56: NOTICE:  trigger "audit_log_payments" for relation "payments" does not exist, skipping
+psql:/lab05/09_audit_log.sql:56: NOTICE:  trigger "audit_log_services" for relation "services" does not exist, skipping
+psql:/lab05/09_audit_log.sql:56: NOTICE:  trigger "audit_log_parts" for relation "parts" does not exist, skipping
+DO
+--- перевірка: INSERT, UPDATE і DELETE клієнта, зміна запчастини
+INSERT 0 1
+UPDATE 1
+DELETE 1
+UPDATE 1
+ audit_id | operation | table_name | record_id | changed_by |   time   |  changed_fields   |                  old_values                   |                  new_values                   
+----------+-----------+------------+-----------+------------+----------+-------------------+-----------------------------------------------+-----------------------------------------------
+        4 | UPDATE    | parts      | 1         | postgres   | 02:35:48 | {price,stock_qty} | {"name": "Олива моторна 5W-30, 4 л", "price": | {"name": "Олива моторна 5W-30, 4 л", "price":
+        3 | DELETE    | clients    | 20013     | postgres   | 02:35:48 |                   | {"email": "audit.new@gmail.com", "phone": "+3 | {}
+        2 | UPDATE    | clients    | 20013     | postgres   | 02:35:48 | {email,phone}     | {"email": "audit.test@gmail.com", "phone": "+ | {"email": "audit.new@gmail.com", "phone": "+3
+        1 | INSERT    | clients    | 20013     | postgres   | 02:35:48 |                   | {}                                            | {"email": "audit.test@gmail.com", "phone": "+
+(4 rows)
+
+--- детально: що саме змінилося в UPDATE клієнта (старе → нове)
+ field |      old_value       |      new_value      
+-------+----------------------+---------------------
+ email | audit.test@gmail.com | audit.new@gmail.com
+ phone | +380930000001        | +380930000002
+(2 rows)
+

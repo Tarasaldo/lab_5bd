@@ -1,0 +1,39 @@
+Pager usage is off.
+--- замовлення для перевірки
+ order_id |   status    |  total  | paid 
+----------+-------------+---------+------
+       19 | in_progress | 7600.00 |    0
+       22 | new         |  600.00 |    0
+       23 | cancelled   |  800.00 |    0
+(3 rows)
+
+--- 1) коректна часткова оплата замовлення в роботі — проходить
+ payment_id | order_id | amount 
+------------+----------+--------
+     283862 |       19 | 500.00
+(1 row)
+
+INSERT 0 1
+--- 2) переплата — відхилено
+--- 3) оплата нового замовлення — відхилено
+psql:/lab05/08_validation_test.sql:11: ERROR:  Оплата відхилена: сума 999999.00 грн перевищує залишок 7100.00 грн (вартість 7600.00, сплачено 500.00)
+CONTEXT:  PL/pgSQL function trg_validate_payment() line 26 at RAISE
+psql:/lab05/08_validation_test.sql:13: ERROR:  Оплата відхилена: замовлення № 22 має статус «Нове»
+HINT:  Оплачувати можна замовлення «У роботі» або «Виконано».
+CONTEXT:  PL/pgSQL function trg_validate_payment() line 11 at RAISE
+--- 4) оплата скасованого замовлення — відхилено
+psql:/lab05/08_validation_test.sql:15: ERROR:  Оплата відхилена: замовлення № 23 має статус «Скасовано»
+HINT:  Оплачувати можна замовлення «У роботі» або «Виконано».
+CONTEXT:  PL/pgSQL function trg_validate_payment() line 11 at RAISE
+--- 5) дата оплати в майбутньому — відхилено
+psql:/lab05/08_validation_test.sql:17: ERROR:  Оплата відхилена: дата 2026-12-17 02:35:48 поза межами [2026-11-16 09:00:00, зараз]
+CONTEXT:  PL/pgSQL function trg_validate_payment() line 16 at RAISE
+--- 6) некоректний спосіб оплати — відхиляє CHECK-обмеження таблиці
+psql:/lab05/08_validation_test.sql:19: ERROR:  new row for relation "payments" violates check constraint "payments_method_check"
+DETAIL:  Failing row contains (283867, 19, 10.00, bitcoin, 2026-12-14 02:35:47.834972).
+--- оплати замовлення 19 після перевірок
+ payment_id | order_id | amount | method |       paid_at       
+------------+----------+--------+--------+---------------------
+     283862 |       19 | 500.00 | card   | 2026-12-14 02:35:48
+(1 row)
+

@@ -1,0 +1,34 @@
+Pager usage is off.
+CREATE TABLE
+CREATE PROCEDURE
+GRANT
+--- імітація «роздування»: масове оновлення 40 % замовлень (з вимкненими тригерами)
+SET
+UPDATE 120010
+SET
+ orders_indexes_before 
+-----------------------
+ 127 MB
+(1 row)
+
+psql:/lab05/15_maintenance.sql:86: NOTICE:  Обслуговування завершено за 3485 мс, перебудовано індексів таблиць: 1
+CALL
+ orders_indexes_after 
+----------------------
+ 53 MB
+(1 row)
+
+  operation   |    object_name     | duration_ms |                 details                 
+--------------+--------------------+-------------+-----------------------------------------
+ ANALYZE      | cars               |        89.2 | змін з минулого ANALYZE: 1
+ ANALYZE      | clients            |        61.1 | змін з минулого ANALYZE: 20020
+ ANALYZE      | order_services     |        37.1 | змін з минулого ANALYZE: 0
+ ANALYZE      | orders             |       146.4 | змін з минулого ANALYZE: 403975
+ ANALYZE      | payments           |        47.1 | змін з минулого ANALYZE: 3
+ REINDEX      | orders             |      2711.1 | індекси 126.8 МБ, частка змін 134.7 %
+ SKIP REINDEX | payments           |             | індекси 33.3 МБ, частка змін лише 0.0 %
+ SKIP REINDEX | order_services     |             | індекси 16.7 МБ, частка змін лише 0.0 %
+ REFRESH MV   | mv_monthly_revenue |       371.0 | 
+ TOTAL        |                    |      3484.6 | перебудовано таблиць: 1
+(10 rows)
+

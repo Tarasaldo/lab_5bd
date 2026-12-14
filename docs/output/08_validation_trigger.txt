@@ -1,0 +1,5 @@
+Pager usage is off.
+CREATE FUNCTION
+psql:/lab05/08_validation_trigger.sql:45: NOTICE:  trigger "payments_validate" for relation "payments" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER

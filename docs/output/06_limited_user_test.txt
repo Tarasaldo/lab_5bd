@@ -1,0 +1,28 @@
+Pager usage is off.
+ current_user  
+---------------
+ report_viewer
+(1 row)
+
+--- дозволено: представлення та дозволені стовпці
+             service              | times_done 
+----------------------------------+------------
+ Заміна гальмівних дисків (вісь)  |      38111
+ Комп'ютерна діагностика          |      38075
+ Заміна моторної оливи та фільтра |      38031
+(3 rows)
+
+ client_id | last_name | first_name 
+-----------+-----------+------------
+         1 | Шевчук    | Ірина
+         2 | Коваль    | Максим
+         3 | Мороз     | Олена
+(3 rows)
+
+--- заборонено: телефони клієнтів, таблиця оплат, зміна даних
+psql:/lab05/06_limited_user_test.sql:9: ERROR:  permission denied for table clients
+psql:/lab05/06_limited_user_test.sql:10: ERROR:  permission denied for table payments
+psql:/lab05/06_limited_user_test.sql:11: ERROR:  permission denied for table services
+psql:/lab05/06_limited_user_test.sql:12: ERROR:  cannot delete from view "v_active_orders"
+DETAIL:  Views that do not select from a single table or view are not automatically updatable.
+HINT:  To enable deleting from the view, provide an INSTEAD OF DELETE trigger or an unconditional ON DELETE DO INSTEAD rule.
